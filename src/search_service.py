@@ -673,6 +673,18 @@ class SerpAPISearchProvider(BaseSearchProvider):
             
             # 记录原始响应到日志
             logger.debug(f"[SerpAPI] Raw response keys: {response.keys()}")
+
+            # 显式识别 SerpAPI 返回的错误（如额度耗尽、Key 无效等），避免静默当成 0 results
+            if isinstance(response, dict) and response.get('error'):
+                error_msg = str(response['error'])
+                logger.warning(f"[SerpAPI] API error: {error_msg}")
+                return SearchResponse(
+                    query=query,
+                    results=[],
+                    provider=self.name,
+                    success=False,
+                    error_message=error_msg,
+                )
             
             # 解析结果
             results = []
