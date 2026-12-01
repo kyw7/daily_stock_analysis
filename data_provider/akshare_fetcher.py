@@ -660,6 +660,11 @@ class AkshareFetcher(BaseFetcher):
                 logger.info(
                     f"[API Response] ak.stock_zh_a_hist succeeded: {len(df)} rows, elapsed {api_elapsed:.2f}s"
                 )
+                # Eastmoney A-share historical K-line volume is in lots (手);
+                # convert to shares (股) so all Akshare channels share the same unit.
+                if '成交量' in df.columns:
+                    df = df.copy()
+                    df['成交量'] = pd.to_numeric(df['成交量'], errors='coerce') * 100
                 return df
             else:
                 logger.warning("[API Response] ak.stock_zh_a_hist returned empty data")
@@ -815,6 +820,10 @@ class AkshareFetcher(BaseFetcher):
                 )
                 logger.info(f"[API Response] Columns: {list(df.columns)}")
                 logger.info(f"[API Response] Date range: {df['日期'].iloc[0]} ~ {df['日期'].iloc[-1]}")
+                # Eastmoney ETF historical K-line volume is in lots (手); convert to shares (股).
+                if '成交量' in df.columns:
+                    df = df.copy()
+                    df['成交量'] = pd.to_numeric(df['成交量'], errors='coerce') * 100
                 logger.debug(f"[API Response] Latest 3 rows:\n{df.tail(3).to_string()}")
             else:
                 logger.warning(
@@ -1217,6 +1226,7 @@ class AkshareFetcher(BaseFetcher):
             
             row = row.iloc[0]
             
+            raw_vol = safe_int(row.get('成交量'))
             # 使用 realtime_types.py 中的统一转换函数
             quote = UnifiedRealtimeQuote(
                 code=stock_code,
@@ -1225,7 +1235,7 @@ class AkshareFetcher(BaseFetcher):
                 price=safe_float(row.get('最新价')),
                 change_pct=safe_float(row.get('涨跌幅')),
                 change_amount=safe_float(row.get('涨跌额')),
-                volume=safe_int(row.get('成交量')),
+                volume=raw_vol * 100 if raw_vol is not None else None,
                 amount=safe_float(row.get('成交额')),
                 volume_ratio=safe_float(row.get('量比')),
                 turnover_rate=safe_float(row.get('换手率')),
@@ -1632,6 +1642,7 @@ class AkshareFetcher(BaseFetcher):
             
             row = row.iloc[0]
             
+            raw_vol = safe_int(row.get('成交量'))
             # 使用 realtime_types.py 中的统一转换函数
             # ETF 行情数据构建
             quote = UnifiedRealtimeQuote(
@@ -1641,7 +1652,7 @@ class AkshareFetcher(BaseFetcher):
                 price=safe_float(row.get('最新价')),
                 change_pct=safe_float(row.get('涨跌幅')),
                 change_amount=safe_float(row.get('涨跌额')),
-                volume=safe_int(row.get('成交量')),
+                volume=raw_vol * 100 if raw_vol is not None else None,
                 amount=safe_float(row.get('成交额')),
                 volume_ratio=safe_float(row.get('量比')),
                 turnover_rate=safe_float(row.get('换手率')),
