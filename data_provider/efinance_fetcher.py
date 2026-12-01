@@ -653,6 +653,10 @@ class EfinanceFetcher(BaseFetcher):
         # Fill volume and amount if missing
         if 'volume' not in df.columns:
             df['volume'] = 0
+        else:
+            # Eastmoney A-share / ETF historical K-line volume is in lots (手);
+            # normalize to shares (股) to match realtime quotes and Tushare/Baostock/Sina.
+            df['volume'] = pd.to_numeric(df['volume'], errors='coerce') * 100
         if 'amount' not in df.columns:
             df['amount'] = 0
 
@@ -805,6 +809,7 @@ class EfinanceFetcher(BaseFetcher):
             raw_name = row.get(name_col)
             stock_name = '' if pd.isna(raw_name) else str(raw_name)
             
+            raw_vol = safe_int(row.get(vol_col))
             quote = UnifiedRealtimeQuote(
                 code=target_code,
                 name=stock_name,
@@ -812,7 +817,7 @@ class EfinanceFetcher(BaseFetcher):
                 price=safe_float(row.get(price_col)),
                 change_pct=safe_float(row.get(pct_col)),
                 change_amount=safe_float(row.get(chg_col)),
-                volume=safe_int(row.get(vol_col)),
+                volume=raw_vol * 100 if raw_vol is not None else None,
                 amount=safe_float(row.get(amt_col)),
                 turnover_rate=safe_float(row.get(turn_col)),
                 amplitude=safe_float(row.get(amp_col)),
@@ -1002,6 +1007,7 @@ class EfinanceFetcher(BaseFetcher):
             raw_name = row.get(name_col)
             etf_name = '' if pd.isna(raw_name) else str(raw_name)
 
+            raw_vol = safe_int(row.get(vol_col))
             quote = UnifiedRealtimeQuote(
                 code=target_code,
                 name=etf_name,
@@ -1009,7 +1015,7 @@ class EfinanceFetcher(BaseFetcher):
                 price=safe_float(row.get(price_col)),
                 change_pct=safe_float(row.get(pct_col)),
                 change_amount=safe_float(row.get(chg_col)),
-                volume=safe_int(row.get(vol_col)),
+                volume=raw_vol * 100 if raw_vol is not None else None,
                 amount=safe_float(row.get(amt_col)),
                 turnover_rate=safe_float(row.get(turn_col)),
                 amplitude=safe_float(row.get(amp_col)),
