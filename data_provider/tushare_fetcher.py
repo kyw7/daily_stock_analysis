@@ -1105,7 +1105,6 @@ class TushareFetcher(BaseFetcher):
             change_pct = (change_amount / pre_close) * 100
 
             raw_volume = safe_int(row.get('volume'))
-            volume = raw_volume // 100 if raw_volume is not None else None
             raw_name = row.get('name')
             name = "" if pd.isna(raw_name) else str(raw_name)
 
@@ -1117,7 +1116,7 @@ class TushareFetcher(BaseFetcher):
                 price=price,
                 change_pct=round(change_pct, 2),
                 change_amount=round(change_amount, 2),
-                volume=volume,  # 转换为手
+                volume=raw_volume,  # 与历史日线保持“股”口径一致
                 amount=safe_float(row.get('amount')),
                 high=safe_float(row.get('high')),
                 low=safe_float(row.get('low')),
